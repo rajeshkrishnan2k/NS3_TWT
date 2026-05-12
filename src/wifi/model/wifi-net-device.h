@@ -27,6 +27,7 @@ class HtConfiguration;
 class VhtConfiguration;
 class HeConfiguration;
 class EhtConfiguration;
+class WifiTwtConfiguration;
 
 /**
  * @defgroup wifi Wifi Models
@@ -168,6 +169,14 @@ class WifiNetDevice : public NetDevice
      * @return pointer to EhtConfiguration if it exists
      */
     Ptr<EhtConfiguration> GetEhtConfiguration() const;
+    /**
+     * @param twtConfiguration pointer to WifiTwtConfiguration
+     */
+    void SetTwtConfiguration(Ptr<WifiTwtConfiguration> twtConfiguration);
+    /**
+     * @return pointer to WifiTwtConfiguration if it exists
+     */
+    Ptr<WifiTwtConfiguration> GetTwtConfiguration() const;
 
     /**
      *  @return true if device supports EMLSR, otherwise false
@@ -253,6 +262,7 @@ class WifiNetDevice : public NetDevice
     Ptr<VhtConfiguration> m_vhtConfiguration;                     //!< the VhtConfiguration
     Ptr<HeConfiguration> m_heConfiguration;                       //!< the HeConfiguration
     Ptr<EhtConfiguration> m_ehtConfiguration;                     //!< the EhtConfiguration
+    Ptr<WifiTwtConfiguration> m_twtConfiguration;                 //!< the WifiTwtConfiguration
     NetDevice::ReceiveCallback m_forwardUp;                       //!< forward up callback
     NetDevice::PromiscReceiveCallback m_promiscRx;                //!< promiscuous receive callback
 

@@ -37,6 +37,18 @@ been tested on Linux. As of this release, the latest known version to work with 
 ### New user-visible features
 
 - (wifi) Add support for Power Save mode.
+- (wifi) Add Target Wake Time (TWT) support: individual TWT Setup / Teardown
+  / Information Action frames (S1G category) with a working state machine,
+  TWT element encoding for both individual and broadcast layouts, a
+  TwtPowerSaveManager that schedules per-flow Service Periods and sleeps the
+  STA PHY between them, and a TwtScheduler on the AP that buffers DL
+  unicast traffic outside a STA's SP and flushes it at SP start. Both
+  unannounced and announced flow types are supported (announced: STA emits
+  a QoS-Null PM=0 at SP start; AP holds DL until the wake-up frame
+  arrives). Trigger-based TWT is supported when the AP uses the new
+  `ns3::TwtAwareRrMultiUserScheduler`, which excludes trigger-based STAs
+  from UL OFDMA solicitation outside their SPs. New example
+  `src/wifi/examples/wifi-twt-individual.cc`.
 
 ### Bugs fixed
 

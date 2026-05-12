@@ -20,6 +20,7 @@
 #include "ns3/recipient-block-ack-agreement.h"
 #include "ns3/snr-tag.h"
 #include "ns3/sta-wifi-mac.h"
+#include "ns3/twt-manager.h"
 #include "ns3/vht-configuration.h"
 #include "ns3/wifi-mac-queue.h"
 #include "ns3/wifi-net-device.h"
@@ -258,6 +259,83 @@ HtFrameExchangeManager::SendAddBaRequest(Mac48Address dest,
     m_mac->GetQosTxop(tid)->GetWifiMacQueue()->Enqueue(mpdu);
     SendMpduWithProtection(mpdu, txParams);
     return true;
+}
+
+namespace
+{
+/// Build a generic management action header for a unicast S1G action frame.
+WifiMacHeader
+MakeS1gActionMacHeader(Mac48Address self, Mac48Address bssid, Mac48Address peer)
+{
+    WifiMacHeader hdr;
+    hdr.SetType(WIFI_MAC_MGT_ACTION);
+    hdr.SetAddr1(peer);
+    hdr.SetAddr2(self);
+    hdr.SetAddr3(bssid);
+    hdr.SetDsNotTo();
+    hdr.SetDsNotFrom();
+    return hdr;
+}
+} // namespace
+
+void
+HtFrameExchangeManager::SendTwtSetup(Mac48Address peer, TwtSetupHeader body)
+{
+    NS_LOG_FUNCTION(this << peer);
+    NS_LOG_DEBUG("TWT Setup: self=" << m_self << " bssid=" << m_bssid << " peer=" << peer);
+    NS_ABORT_MSG_IF(!m_mac, "SendTwtSetup: m_mac is null");
+    NS_ABORT_MSG_IF(!m_txMiddle, "SendTwtSetup: m_txMiddle is null");
+    auto txop = m_mac->GetQosTxop(AC_VO);
+    NS_ABORT_MSG_IF(!txop, "AC_VO QosTxop is null");
+
+    WifiActionHeader actionHdr;
+    WifiActionHeader::ActionValue av;
+    av.s1gAction = WifiActionHeader::S1G_TWT_SETUP;
+    actionHdr.SetAction(WifiActionHeader::S1G, av);
+
+    auto pkt = Create<Packet>();
+    pkt->AddHeader(body);
+    pkt->AddHeader(actionHdr);
+    auto hdr = MakeS1gActionMacHeader(m_self, m_bssid, peer);
+    txop->Queue(Create<WifiMpdu>(pkt, hdr));
+}
+
+void
+HtFrameExchangeManager::SendTwtTeardown(Mac48Address peer, TwtTeardownHeader body)
+{
+    NS_LOG_FUNCTION(this << peer);
+    auto txop = m_mac->GetQosTxop(AC_VO);
+    NS_ABORT_MSG_IF(!txop, "AC_VO QosTxop is null");
+
+    WifiActionHeader actionHdr;
+    WifiActionHeader::ActionValue av;
+    av.s1gAction = WifiActionHeader::S1G_TWT_TEARDOWN;
+    actionHdr.SetAction(WifiActionHeader::S1G, av);
+
+    auto pkt = Create<Packet>();
+    pkt->AddHeader(body);
+    pkt->AddHeader(actionHdr);
+    auto hdr = MakeS1gActionMacHeader(m_self, m_bssid, peer);
+    txop->Queue(Create<WifiMpdu>(pkt, hdr));
+}
+
+void
+HtFrameExchangeManager::SendTwtInformation(Mac48Address peer, TwtInformationHeader body)
+{
+    NS_LOG_FUNCTION(this << peer);
+    auto txop = m_mac->GetQosTxop(AC_VO);
+    NS_ABORT_MSG_IF(!txop, "AC_VO QosTxop is null");
+
+    WifiActionHeader actionHdr;
+    WifiActionHeader::ActionValue av;
+    av.s1gAction = WifiActionHeader::S1G_TWT_INFORMATION;
+    actionHdr.SetAction(WifiActionHeader::S1G, av);
+
+    auto pkt = Create<Packet>();
+    pkt->AddHeader(body);
+    pkt->AddHeader(actionHdr);
+    auto hdr = MakeS1gActionMacHeader(m_self, m_bssid, peer);
+    txop->Queue(Create<WifiMpdu>(pkt, hdr));
 }
 
 void
@@ -2125,6 +2203,36 @@ HtFrameExchangeManager::ReceiveMgtAction(Ptr<const WifiMpdu> mpdu, const WifiTxV
         default:
             NS_FATAL_ERROR("Unsupported Action field in Block Ack Action frame");
         }
+    case WifiActionHeader::S1G: {
+        auto twt = m_mac->GetTwtManager();
+        if (!twt)
+        {
+            NS_LOG_DEBUG("Received S1G action frame but no TWT manager configured; dropping");
+            return;
+        }
+        switch (actionHdr.GetAction().s1gAction)
+        {
+        case WifiActionHeader::S1G_TWT_SETUP: {
+            TwtSetupHeader body;
+            packet->RemoveHeader(body);
+            twt->OnTwtSetupRx(from, body);
+            return;
+        }
+        case WifiActionHeader::S1G_TWT_TEARDOWN: {
+            TwtTeardownHeader body;
+            packet->RemoveHeader(body);
+            twt->OnTwtTeardownRx(from, body);
+            return;
+        }
+        case WifiActionHeader::S1G_TWT_INFORMATION: {
+            TwtInformationHeader body;
+            packet->RemoveHeader(body);
+            twt->OnTwtInformationRx(from, body);
+            return;
+        }
+        }
+        return;
+    }
     default:
         // Other action frames are not processed here
         ;

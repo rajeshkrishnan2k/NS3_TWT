@@ -80,6 +80,10 @@ WifiActionHeader::SetAction(WifiActionHeader::CategoryValue type,
         m_actionValue = static_cast<uint8_t>(action.unprotectedDmgAction);
         break;
     }
+    case S1G: {
+        m_actionValue = static_cast<uint8_t>(action.s1gAction);
+        break;
+    }
     case PROTECTED_EHT: {
         m_actionValue = static_cast<uint8_t>(action.protectedEhtAction);
         break;
@@ -115,6 +119,8 @@ WifiActionHeader::GetCategory() const
         return FST;
     case UNPROTECTED_DMG:
         return UNPROTECTED_DMG;
+    case S1G:
+        return S1G;
     case PROTECTED_EHT:
         return PROTECTED_EHT;
     case VENDOR_SPECIFIC_ACTION:
@@ -428,6 +434,24 @@ WifiActionHeader::GetAction() const
         }
         break;
 
+    case S1G:
+        switch (m_actionValue)
+        {
+        case S1G_TWT_SETUP:
+            retval.s1gAction = S1G_TWT_SETUP;
+            break;
+        case S1G_TWT_TEARDOWN:
+            retval.s1gAction = S1G_TWT_TEARDOWN;
+            break;
+        case S1G_TWT_INFORMATION:
+            retval.s1gAction = S1G_TWT_INFORMATION;
+            break;
+        default:
+            NS_FATAL_ERROR("Unknown S1G action code");
+            retval.s1gAction = S1G_TWT_SETUP; /* quiet compiler */
+        }
+        break;
+
     case PROTECTED_EHT:
         switch (m_actionValue)
         {
@@ -664,6 +688,17 @@ WifiActionHeader::Print(std::ostream& os) const
             CASE_ACTION_VALUE(UNPROTECTED_MIMO_BF_SELECTION);
         default:
             NS_FATAL_ERROR("Unknown Unprotected DMG action code");
+        }
+        break;
+    case S1G:
+        os << "S1G[";
+        switch (m_actionValue)
+        {
+            CASE_ACTION_VALUE(S1G_TWT_SETUP);
+            CASE_ACTION_VALUE(S1G_TWT_TEARDOWN);
+            CASE_ACTION_VALUE(S1G_TWT_INFORMATION);
+        default:
+            NS_FATAL_ERROR("Unknown S1G action code");
         }
         break;
     case PROTECTED_EHT:

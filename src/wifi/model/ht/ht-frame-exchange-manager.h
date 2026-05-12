@@ -12,6 +12,7 @@
 #include "ns3/mpdu-aggregator.h"
 #include "ns3/msdu-aggregator.h"
 #include "ns3/qos-frame-exchange-manager.h"
+#include "ns3/twt-action-frames.h"
 
 class AmpduAggregationTest;
 
@@ -130,6 +131,30 @@ class HtFrameExchangeManager : public QosFrameExchangeManager
      * @param originator the MAC address of the originator.
      */
     void SendAddBaResponse(const MgtAddBaRequestHeader& reqHdr, Mac48Address originator);
+
+    /**
+     * Send a TWT Setup S1G Action frame.
+     *
+     * @param peer the peer MAC address (Address 1)
+     * @param body the TWT Setup body to send
+     */
+    void SendTwtSetup(Mac48Address peer, TwtSetupHeader body);
+
+    /**
+     * Send a TWT Teardown S1G Action frame.
+     *
+     * @param peer the peer MAC address
+     * @param body the TWT Teardown body to send
+     */
+    void SendTwtTeardown(Mac48Address peer, TwtTeardownHeader body);
+
+    /**
+     * Send a TWT Information S1G Action frame.
+     *
+     * @param peer the peer MAC address
+     * @param body the TWT Information body to send
+     */
+    void SendTwtInformation(Mac48Address peer, TwtInformationHeader body);
 
     /**
      * Sends DELBA frame to cancel a block ack agreement with STA

@@ -29,6 +29,8 @@
 #include "ns3/eht-configuration.h"
 #include "ns3/eht-frame-exchange-manager.h"
 #include "ns3/he-configuration.h"
+#include "ns3/wifi-twt-configuration.h"
+#include "twt/twt-scheduler.h"
 #include "ns3/ht-configuration.h"
 #include "ns3/log.h"
 #include "ns3/packet.h"
@@ -251,6 +253,11 @@ ApWifiMac::DoDispose()
         m_gcrManager->Dispose();
     }
     m_gcrManager = nullptr;
+    if (m_twtScheduler)
+    {
+        m_twtScheduler->Dispose();
+    }
+    m_twtScheduler = nullptr;
     WifiMac::DoDispose();
 }
 
@@ -1409,6 +1416,10 @@ ApWifiMac::GetHeOperation(uint8_t linkId) const
             11); // TBD: hardcode to 11 for now since we assume all MCS values are supported
     }
     operation.m_bssColorInfo.m_bssColor = GetHeConfiguration()->m_bssColor;
+    if (auto twt = GetDevice()->GetTwtConfiguration(); twt)
+    {
+        operation.m_heOpParams.m_twtRequired = twt->m_twtRequired ? 1 : 0;
+    }
 
     if (auto phy = GetWifiPhy(linkId); phy && phy->GetPhyBand() == WIFI_PHY_BAND_6GHZ)
     {
@@ -3189,6 +3200,20 @@ ApWifiMac::DoInitialize()
     NS_ABORT_IF(
         !TraceConnectWithoutContext("DroppedMpdu", MakeCallback(&ApWifiMac::TxFailed, this)));
     WifiMac::DoInitialize();
+    // After WifiMac::DoInitialize created the TwtManager (if TWT was configured),
+    // instantiate the AP-side TwtScheduler that gates DL traffic to within SPs.
+    if (auto twtMgr = GetTwtManager(); twtMgr)
+    {
+        m_twtScheduler = CreateObject<TwtScheduler>();
+        m_twtScheduler->SetWifiMac(this);
+        m_twtScheduler->SetTwtManager(twtMgr);
+    }
+}
+
+Ptr<TwtScheduler>
+ApWifiMac::GetTwtScheduler() const
+{
+    return m_twtScheduler;
 }
 
 bool

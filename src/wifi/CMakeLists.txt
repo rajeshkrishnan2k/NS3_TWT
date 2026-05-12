@@ -129,6 +129,14 @@ set(source_files
     model/table-based-error-rate-model.cc
     model/threshold-preamble-detection-model.cc
     model/tim.cc
+    model/twt/twt-action-frames.cc
+    model/twt/twt-aware-rr-mu-scheduler.cc
+    model/twt/twt-element.cc
+    model/twt/twt-manager.cc
+    model/twt/twt-power-save-manager.cc
+    model/twt/twt-scheduler.cc
+    model/twt/wifi-twt-agreement.cc
+    model/twt/wifi-twt-configuration.cc
     model/txop.cc
     model/vht/vht-capabilities.cc
     model/vht/vht-configuration.cc
@@ -306,6 +314,14 @@ set(header_files
     model/table-based-error-rate-model.h
     model/threshold-preamble-detection-model.h
     model/tim.h
+    model/twt/twt-action-frames.h
+    model/twt/twt-aware-rr-mu-scheduler.h
+    model/twt/twt-element.h
+    model/twt/twt-manager.h
+    model/twt/twt-power-save-manager.h
+    model/twt/twt-scheduler.h
+    model/twt/wifi-twt-agreement.h
+    model/twt/wifi-twt-configuration.h
     model/txop.h
     model/vht/vht-capabilities.h
     model/vht/vht-configuration.h
@@ -421,5 +437,10 @@ build_lib(
     test/wifi-phy-mu-mimo-test.cc
     test/wifi-operating-channel-test.cc
     test/wifi-tx-stats-helper-test.cc
+    test/wifi-twt-test.cc
+    test/wifi-twt-integration-test.cc
+    test/wifi-twt-dl-gate-test.cc
+    test/wifi-twt-announced-test.cc
+    test/wifi-twt-trigger-test.cc
   GENERATE_EXPORT_HEADER
 )

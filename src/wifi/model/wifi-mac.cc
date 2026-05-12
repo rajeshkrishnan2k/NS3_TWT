@@ -30,6 +30,9 @@
 #include "ns3/socket.h"
 #include "ns3/string.h"
 #include "ns3/vht-configuration.h"
+#include "ns3/wifi-twt-configuration.h"
+#include "ns3/twt-manager.h"
+#include "ht/ht-frame-exchange-manager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -436,6 +439,41 @@ WifiMac::DoInitialize()
             cam->Initialize();
         }
     }
+
+    if (GetHeSupported())
+    {
+        if (auto twt = GetDevice() ? GetDevice()->GetTwtConfiguration() : nullptr;
+            twt && (twt->m_twtRequesterSupport || twt->m_twtResponderSupport))
+        {
+            m_twtManager = CreateObject<TwtManager>();
+            m_twtManager->SetIsAp(GetTypeOfStation() == AP);
+            m_twtManager->SetSetupTxCallback(
+                [this](Mac48Address peer, TwtSetupHeader hdr) {
+                    auto fem = DynamicCast<HtFrameExchangeManager>(
+                        GetFrameExchangeManager(SINGLE_LINK_OP_ID));
+                    NS_ASSERT_MSG(fem, "TWT requires an HT-or-later FEM");
+                    fem->SendTwtSetup(peer, hdr);
+                });
+            m_twtManager->SetTeardownTxCallback(
+                [this](Mac48Address peer, TwtTeardownHeader hdr) {
+                    auto fem = DynamicCast<HtFrameExchangeManager>(
+                        GetFrameExchangeManager(SINGLE_LINK_OP_ID));
+                    fem->SendTwtTeardown(peer, hdr);
+                });
+            m_twtManager->SetInformationTxCallback(
+                [this](Mac48Address peer, TwtInformationHeader hdr) {
+                    auto fem = DynamicCast<HtFrameExchangeManager>(
+                        GetFrameExchangeManager(SINGLE_LINK_OP_ID));
+                    fem->SendTwtInformation(peer, hdr);
+                });
+        }
+    }
+}
+
+Ptr<TwtManager>
+WifiMac::GetTwtManager() const
+{
+    return m_twtManager;
 }
 
 void
@@ -445,6 +483,11 @@ WifiMac::DoDispose()
 
     m_rxMiddle = nullptr;
     m_txMiddle = nullptr;
+    if (m_twtManager)
+    {
+        m_twtManager->Dispose();
+        m_twtManager = nullptr;
+    }
     m_links.clear();
 
     if (m_txop)
@@ -2413,6 +2456,14 @@ WifiMac::GetHeCapabilities(uint8_t linkId) const
     }
     capabilities.SetHighestMcsSupported(maxMcs);
     capabilities.SetHighestNssSupported(phy->GetMaxSupportedTxSpatialStreams());
+
+    if (auto twt = GetDevice()->GetTwtConfiguration(); twt)
+    {
+        capabilities.SetTwtCapabilities(twt->m_twtRequesterSupport,
+                                        twt->m_twtResponderSupport,
+                                        twt->m_broadcastTwtSupport,
+                                        twt->m_flexibleTwtScheduleSupport);
+    }
 
     return capabilities;
 }

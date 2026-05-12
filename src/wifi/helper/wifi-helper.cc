@@ -14,6 +14,7 @@
 #include "ns3/ap-wifi-mac.h"
 #include "ns3/config.h"
 #include "ns3/eht-configuration.h"
+#include "ns3/wifi-twt-configuration.h"
 #include "ns3/eht-ppdu.h"
 #include "ns3/frame-capture-model.h"
 #include "ns3/he-configuration.h"
@@ -1008,6 +1009,7 @@ WifiHelper::WifiHelper()
     m_vhtConfig.SetTypeId("ns3::VhtConfiguration");
     m_heConfig.SetTypeId("ns3::HeConfiguration");
     m_ehtConfig.SetTypeId("ns3::EhtConfiguration");
+    m_twtConfig.SetTypeId("ns3::WifiTwtConfiguration");
 }
 
 namespace
@@ -1112,6 +1114,8 @@ WifiHelper::Install(const WifiPhyHelper& phyHelper,
         {
             auto heConfiguration = m_heConfig.Create<HeConfiguration>();
             device->SetHeConfiguration(heConfiguration);
+            auto twtConfiguration = m_twtConfig.Create<WifiTwtConfiguration>();
+            device->SetTwtConfiguration(twtConfiguration);
         }
         if (m_standard >= WIFI_STANDARD_80211be)
         {

@@ -60,6 +60,7 @@ class WifiActionHeader : public Header
         DMG = 16,              // Category: DMG
         FST = 18,              // Category: Fast Session Transfer
         UNPROTECTED_DMG = 20,  // Category: Unprotected DMG
+        S1G = 22,              // Category: S1G (carries TWT Setup/Teardown/Information)
         PROTECTED_EHT = 37,    // Category: Protected EHT
         // Since vendor specific action has no stationary Action value,the parse process is not
         // here. Refer to vendor-specific-action in wave module.
@@ -203,6 +204,18 @@ class WifiActionHeader : public Header
     };
 
     /**
+     * S1G action field values
+     * See IEEE 802.11-2020 Table 9-489 (S1G Action field values).
+     * Only the TWT subset is defined here; other S1G actions are reserved.
+     */
+    enum S1gActionValue : uint8_t
+    {
+        S1G_TWT_SETUP = 6,
+        S1G_TWT_TEARDOWN = 7,
+        S1G_TWT_INFORMATION = 11
+    };
+
+    /**
      * Protected EHT action field values
      * See 802.11be D3.0 Table 9-623c
      */
@@ -234,6 +247,7 @@ class WifiActionHeader : public Header
         DmgActionValue dmgAction;                           ///< dmg
         FstActionValue fstAction;                           ///< fst
         UnprotectedDmgActionValue unprotectedDmgAction;     ///< unprotected dmg
+        S1gActionValue s1gAction;                           ///< s1g (TWT)
         ProtectedEhtActionValue protectedEhtAction;         ///< protected eht
     } ActionValue;                                          ///< the action value
 

@@ -218,6 +218,7 @@ typedef uint8_t WifiInformationElementId;
 #define IE_UPSIM ((WifiInformationElementId)200)
 #define IE_REDUCED_NEIGHBOR_REPORT ((WifiInformationElementId)201)
 // TODO Add 202 to 220. See Table 9-92 of 802.11-2020
+#define IE_TWT ((WifiInformationElementId)216)
 #define IE_VENDOR_SPECIFIC ((WifiInformationElementId)221)
 // TODO Add 222 to 241. See Table 9-92 of 802.11-2020
 #define IE_FRAGMENT ((WifiInformationElementId)242)

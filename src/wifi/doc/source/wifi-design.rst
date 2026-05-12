@@ -1150,6 +1150,101 @@ components. The behavior of the default Power Save Manager can be summarized as 
 The wifi-power-save test suite (src/wifi/test/power-save-test.cc) contains an illustration of the
 reference frame exchanges.
 
+Target Wake Time (TWT)
+######################
+
+Target Wake Time, introduced in IEEE 802.11ax (and refined in 802.11be), lets a STA and the AP
+agree on a periodic schedule of Service Periods (SPs) during which the STA is awake and exchanges
+traffic with the AP. Outside the SP, the STA may sleep and the AP buffers DL traffic for that STA.
+The |ns3| implementation covers individual TWT (the most common variant) and the TWT element
+encoding for both individual and broadcast layouts. Wire format follows IEEE 802.11-2020 §9.4.2.199
+and §11.21; Action frames are S1G-category Setup, Teardown, and Information frames per §9.6.25.
+
+Components
+----------
+
+* ``WifiTwtConfiguration`` — per-device configuration object that advertises the TWT capability
+  bits in HE Capabilities (and ``TwtRequired`` in HE Operation on the AP). It is created
+  automatically by the ``WifiHelper`` for 802.11ax+ devices but defaults to all-false.
+* ``WifiTwtAgreement`` — per-(peer, flowId) agreement record (parameters and state).
+* ``TwtElement`` — IEEE 802.11-2020 §9.4.2.199 TWT Information Element (Element ID 216).
+  Individual layout (15 octet body) and broadcast layout (16 octet body) are supported.
+* ``TwtSetupHeader``, ``TwtTeardownHeader``, ``TwtInformationHeader`` — bodies of the three S1G
+  Action frames that carry TWT signalling.
+* ``TwtManager`` — per-MAC state machine. Exposes ``RequestIndividualTwt``,
+  ``TeardownIndividualTwt``, and the inbound dispatch handlers ``OnTwtSetupRx``,
+  ``OnTwtTeardownRx``, ``OnTwtInformationRx``. Fires an agreement-change callback when an
+  agreement transitions to or from the Active state.
+* ``TwtPowerSaveManager`` — STA-side, subclass of ``DefaultPowerSaveManager``. Listens to the
+  ``TwtManager`` agreement-change callback and schedules SP boundaries: at SP start, the PHY is
+  woken if asleep; at SP end, the PHY is put to sleep. Outside an active SP, channel access for
+  non-trigger-based agreements is suppressed via ``DoNotifyRequestAccess``. Two trace sources are
+  exposed: ``TwtSpStart`` and ``TwtSpEnd``.
+* ``TwtScheduler`` — AP-side. Listens to the ``TwtManager`` agreement-change callback and gates DL
+  unicast traffic to a TWT STA via ``WifiMac::BlockUnicastTxOnLinks`` /
+  ``UnblockUnicastTxOnLinks`` with the new reason ``WifiQueueBlockedReason::TWT_INACTIVE_SP``.
+  Outside the STA's SP, DL data is buffered in the AP's WifiMacQueue and flushed at SP start.
+  Two trace sources: ``DlBlocked`` and ``DlUnblocked``.
+
+Setup flow
+----------
+
+A non-AP STA initiates an individual TWT agreement by calling
+``WifiMac::GetTwtManager()->RequestIndividualTwt(peerAddr, flowId, implicit, unannounced,
+triggerBased, wakeInterval, nominalWakeDuration, targetWakeTimeTsf)``. The manager builds and
+transmits a TWT Setup Action frame (S1G category, action code 6) carrying a TWT element. The AP's
+``HtFrameExchangeManager::ReceiveMgtAction`` dispatches the inbound Setup to the AP's
+``TwtManager``, which (in this implementation) auto-Accepts and replies with a Setup Action frame
+echoing the requester's parameters with command ``Accept`` (action code 6). On reception of the
+Accept the requesting STA's agreement transitions to ``Active``; the agreement-change callback
+fires and the ``TwtPowerSaveManager`` begins scheduling SP boundaries. On the AP side the
+``TwtScheduler`` defers blocking DL until the first ``OnSpEnd`` so the Accept response is
+not held up.
+
+Mode coverage
+-------------
+
+* Individual TWT, unannounced, non-trigger-based: fully implemented end-to-end.
+* Individual TWT, announced: fully implemented. At each SP start the STA emits a QoS-Null
+  with PM=0 to the AP; the AP's ``TwtScheduler`` holds DL frames until that wake-up
+  indication is received and only then unblocks the per-STA queue. Verified by the
+  ``wifi-twt-announced`` system test.
+* Individual TWT, trigger-based: supported when the AP uses
+  ``ns3::TwtAwareRrMultiUserScheduler`` instead of the default
+  ``ns3::RrMultiUserScheduler``. The TWT-aware MU scheduler overrides
+  ``CanSolicitStaInBasicTf`` and ``CanSolicitStaInBsrpTf`` so that the AP does not
+  emit Trigger Frames to a trigger-based TWT STA outside its Service Period —
+  letting the STA sleep deeply between SPs. Verified by the
+  ``wifi-twt-trigger`` system test.
+* Broadcast TWT: the IE round-trips on the wire; schedule advertisement in beacons,
+  member-STA subscription, and group SP semantics are future work.
+
+Limitations
+-----------
+
+* MLO is not yet TWT-aware: ``TwtPowerSaveManager`` and ``TwtScheduler`` operate as if there is a
+  single link. For 802.11be MLDs this needs per-link agreement state.
+* TSF and simulator time are equated (the AP's clock is used as the simulation reference).
+* The acceptance policy in this implementation is "always Accept the requester's parameters";
+  Reject and Alternate paths exist in the state machine but are not driven by an admission
+  policy yet.
+
+Tests
+-----
+
+* ``wifi-twt`` (UNIT) — TWT element round-trip (individual and broadcast), TWT Action frame body
+  round-trip, ``TwtManager`` state machine transitions, agreement-change callback.
+* ``wifi-twt-integration`` (SYSTEM) — 1 AP + 1 STA scenario asserting end-to-end negotiation and
+  STA PHY sleep ratio between SPs.
+* ``wifi-twt-dl-gate`` (SYSTEM) — 1 AP + 1 STA scenario asserting that ≥95% of unicast DL
+  PSDUs land inside an SP window.
+* ``wifi-twt-announced`` (SYSTEM) — 1 AP + 1 STA scenario with announced TWT, asserting that
+  the AP never transmits DL data before the STA's wake-up QoS-Null in each SP.
+
+The example program ``wifi-twt-individual`` (under ``src/wifi/examples/``) demonstrates the
+feature with command-line knobs for the number of STAs, wake interval, wake duration, and traffic
+rate.
+
 Multi-user transmissions
 ########################
 

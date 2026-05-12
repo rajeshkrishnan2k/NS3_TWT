@@ -589,6 +589,7 @@ class WifiHelper
     ObjectFactory m_vhtConfig;                           ///< VHT configuration
     ObjectFactory m_heConfig;                            ///< HE configuration
     ObjectFactory m_ehtConfig;                           ///< EHT configuration
+    ObjectFactory m_twtConfig;                           ///< TWT configuration
     SelectQueueCallback m_selectQueueCallback;           ///< select queue callback
     ObjectFactory m_obssPdAlgorithm;                     ///< OBSS_PD algorithm
     bool m_enableFlowControl;                            //!< whether to enable flow control

@@ -58,6 +58,8 @@ using AssocReqRefVariant = std::variant<std::reference_wrapper<MgtAssocRequestHe
  * with some jitter to de-synchronize beacon transmissions in
  * multi-BSS scenarios.
  */
+class TwtScheduler;
+
 class ApWifiMac : public WifiMac
 {
   public:
@@ -71,6 +73,11 @@ class ApWifiMac : public WifiMac
 
     ApWifiMac();
     ~ApWifiMac() override;
+
+    /**
+     * @return the AP-side TWT scheduler, or nullptr if TWT is not enabled
+     */
+    Ptr<TwtScheduler> GetTwtScheduler() const;
 
     void SetLinkUpCallback(Callback<void> linkUp) override;
     bool CanForwardPacketsTo(Mac48Address to) const override;
@@ -764,6 +771,7 @@ class ApWifiMac : public WifiMac
     uint8_t m_grpAddrBuIndicExp; //!< Group Addressed BU Indication Exponent of EHT Operation IE
     Ptr<ApEmlsrManager> m_apEmlsrManager; ///< AP EMLSR Manager
     Ptr<GcrManager> m_gcrManager;         //!< GCR Manager
+    Ptr<TwtScheduler> m_twtScheduler;     //!< AP-side TWT scheduler / DL gate
 
     UintAccessParamsMap m_cwMinsForSta;     //!< Per-AC CW min values to advertise to stations
     UintAccessParamsMap m_cwMaxsForSta;     //!< Per-AC CW max values to advertise to stations

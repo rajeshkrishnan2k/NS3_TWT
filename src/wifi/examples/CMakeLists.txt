@@ -9,6 +9,19 @@ build_lib_example(
 )
 
 build_lib_example(
+  NAME wifi-twt-individual
+  SOURCE_FILES wifi-twt-individual.cc
+  LIBRARIES_TO_LINK
+    ${libapplications}
+    ${libcore}
+    ${libinternet}
+    ${libmobility}
+    ${libnetwork}
+    ${libspectrum}
+    ${libwifi}
+)
+
+build_lib_example(
   NAME wifi-test-interference-helper
   SOURCE_FILES wifi-test-interference-helper.cc
   LIBRARIES_TO_LINK

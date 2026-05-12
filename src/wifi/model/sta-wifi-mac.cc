@@ -14,6 +14,8 @@
 #include "frame-exchange-manager.h"
 #include "mgt-action-headers.h"
 #include "power-save-manager.h"
+#include "twt/twt-power-save-manager.h"
+#include "twt/twt-manager.h"
 #include "qos-txop.h"
 #include "snr-tag.h"
 #include "wifi-assoc-manager.h"
@@ -212,6 +214,16 @@ StaWifiMac::DoInitialize()
     StartScanning();
     NS_ABORT_IF(!TraceConnectWithoutContext("AckedMpdu", MakeCallback(&StaWifiMac::TxOk, this)));
     WifiMac::DoInitialize();
+    // The TwtManager is created in WifiMac::DoInitialize (called above) and the
+    // PowerSaveManager is initialized earlier; if the configured PowerSaveManager
+    // is TWT-aware, wire the agreement-change notifications now that both exist.
+    if (m_powerSaveManager && GetTwtManager())
+    {
+        if (auto twtPsm = DynamicCast<TwtPowerSaveManager>(m_powerSaveManager); twtPsm)
+        {
+            twtPsm->SetTwtManager(GetTwtManager());
+        }
+    }
 }
 
 void

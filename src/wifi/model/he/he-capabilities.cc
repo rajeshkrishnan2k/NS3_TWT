@@ -563,6 +563,15 @@ HeCapabilities::SetHighestNssSupported(uint8_t nss)
     m_highestNssSupportedM1 = nss - 1;
 }
 
+void
+HeCapabilities::SetTwtCapabilities(bool requester, bool responder, bool broadcast, bool flexible)
+{
+    m_twtRequesterSupport = requester ? 1 : 0;
+    m_twtResponderSupport = responder ? 1 : 0;
+    m_broadcastTwtSupport = broadcast ? 1 : 0;
+    m_flexibleTwtScheduleSupport = flexible ? 1 : 0;
+}
+
 uint8_t
 HeCapabilities::GetChannelWidthSet() const
 {

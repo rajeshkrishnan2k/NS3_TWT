@@ -17,6 +17,7 @@
 #include "ns3/eht-configuration.h"
 #include "ns3/he-configuration.h"
 #include "ns3/ht-configuration.h"
+#include "ns3/wifi-twt-configuration.h"
 #include "ns3/llc-snap-header.h"
 #include "ns3/log.h"
 #include "ns3/node.h"
@@ -97,7 +98,12 @@ WifiNetDevice::GetTypeId()
                           "The EhtConfiguration object.",
                           PointerValue(),
                           MakePointerAccessor(&WifiNetDevice::GetEhtConfiguration),
-                          MakePointerChecker<EhtConfiguration>());
+                          MakePointerChecker<EhtConfiguration>())
+            .AddAttribute("TwtConfiguration",
+                          "The WifiTwtConfiguration object.",
+                          PointerValue(),
+                          MakePointerAccessor(&WifiNetDevice::GetTwtConfiguration),
+                          MakePointerChecker<WifiTwtConfiguration>());
     return tid;
 }
 
@@ -160,6 +166,11 @@ WifiNetDevice::DoDispose()
     {
         m_ehtConfiguration->Dispose();
         m_ehtConfiguration = nullptr;
+    }
+    if (m_twtConfiguration)
+    {
+        m_twtConfiguration->Dispose();
+        m_twtConfiguration = nullptr;
     }
     NetDevice::DoDispose();
 }
@@ -654,6 +665,18 @@ Ptr<EhtConfiguration>
 WifiNetDevice::GetEhtConfiguration() const
 {
     return (m_standard >= WIFI_STANDARD_80211be ? m_ehtConfiguration : nullptr);
+}
+
+void
+WifiNetDevice::SetTwtConfiguration(Ptr<WifiTwtConfiguration> twtConfiguration)
+{
+    m_twtConfiguration = twtConfiguration;
+}
+
+Ptr<WifiTwtConfiguration>
+WifiNetDevice::GetTwtConfiguration() const
+{
+    return (m_standard >= WIFI_STANDARD_80211ax ? m_twtConfiguration : nullptr);
 }
 
 bool

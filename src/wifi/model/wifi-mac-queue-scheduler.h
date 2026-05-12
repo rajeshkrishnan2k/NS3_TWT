@@ -37,6 +37,7 @@ enum class WifiQueueBlockedReason : uint8_t
     TID_NOT_MAPPED,
     WAIT_UNTIL_DTIM,
     TX_GROUP_AFTER_DTIM,
+    TWT_INACTIVE_SP,
     REASONS_COUNT
 };
 
@@ -62,6 +63,8 @@ operator<<(std::ostream& os, WifiQueueBlockedReason reason)
         return (os << "WAITING_EMLSR_TRANSITION_DELAY");
     case WifiQueueBlockedReason::TID_NOT_MAPPED:
         return (os << "TID_NOT_MAPPED");
+    case WifiQueueBlockedReason::TWT_INACTIVE_SP:
+        return (os << "TWT_INACTIVE_SP");
     case WifiQueueBlockedReason::WAIT_UNTIL_DTIM:
         return (os << "WAIT_UNTIL_DTIM");
     case WifiQueueBlockedReason::TX_GROUP_AFTER_DTIM:

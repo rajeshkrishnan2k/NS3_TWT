@@ -37,6 +37,7 @@ class WifiPsdu;
 class MacRxMiddle;
 class MacTxMiddle;
 class WifiMacQueue;
+class TwtManager;
 class WifiMpdu;
 class HtConfiguration;
 class VhtConfiguration;
@@ -861,6 +862,11 @@ class WifiMac : public Object
     /// TracedCallback for ICF drop events typedef
     using IcfDropTracedCallback = TracedCallback<const IcfDropInfo&>;
 
+    /**
+     * @return the per-MLD TWT manager, or nullptr if not 802.11ax+ or TWT not enabled
+     */
+    Ptr<TwtManager> GetTwtManager() const;
+
   protected:
     void DoInitialize() override;
     void DoDispose() override;
@@ -1028,6 +1034,7 @@ class WifiMac : public Object
 
     Ptr<MacRxMiddle> m_rxMiddle; //!< RX middle (defragmentation etc.)
     Ptr<MacTxMiddle> m_txMiddle; //!< TX middle (aggregation etc.)
+    Ptr<TwtManager> m_twtManager; //!< per-MLD TWT manager (802.11ax+)
     Ptr<Txop> m_txop;            //!< TXOP used for transmission of frames to non-QoS peers.
     Ptr<WifiMacQueueScheduler> m_scheduler; //!< wifi MAC queue scheduler
 

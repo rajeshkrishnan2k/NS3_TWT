@@ -187,6 +187,16 @@ class HeCapabilities : public WifiInformationElement
     void SetHighestNssSupported(uint8_t nss);
 
     /**
+     * Set the four TWT capability bits in the MAC Capabilities Info field.
+     *
+     * @param requester  TWT Requester Support
+     * @param responder  TWT Responder Support
+     * @param broadcast  Broadcast TWT Support
+     * @param flexible   Flexible TWT Schedule Support
+     */
+    void SetTwtCapabilities(bool requester, bool responder, bool broadcast, bool flexible);
+
+    /**
      * Is RX MCS supported.
      *
      * @param mcs the MCS
